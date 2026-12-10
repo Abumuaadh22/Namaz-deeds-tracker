@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family Prayer & Deeds Tracker</title>
+<meta name="claude:search" content="A mobile-first tracker for parents to log each child's five daily prayers and good deeds. Add child profiles aged 7 to 15, see streaks, calendar heatmaps and badges, and manage a points-based rewards list. Works like a habit or chore chart app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1d2b26;--mut:#6b7a73;--ac:#1d7a5f;--acs:#dff1ea;--bd:#e1e6e2;--warn:#c2410c;--h0:#e9ede9;--h1:#bfe3d3;--h2:#6fc2a0;--h3:#1d7a5f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1b2420;--tx:#e8efeb;--mut:#93a39b;--ac:#4cc29a;--acs:#21392f;--bd:#2a3731;--warn:#fb923c;--h0:#26312c;--h1:#2d5a48;--h2:#3a8c6c;--h3:#4cc29a}}
+:root[data-theme="dark"]{--bg:#121816;--card:#1b2420;--tx:#e8efeb;--mut:#93a39b;--ac:#4cc29a;--acs:#21392f;--bd:#2a3731;--warn:#fb923c;--h0:#26312c;--h1:#2d5a48;--h2:#3a8c6c;--h3:#4cc29a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px;-webkit-tap-highlight-color:transparent}
+#app{max-width:520px;margin:0 auto;padding:12px 14px}
+h1{font-size:20px;margin:4px 0 10px}h2{font-size:16px;margin:18px 0 8px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:10px 14px}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+button:disabled{opacity:.45}
+input,select{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px;margin-bottom:10px}
+.kids{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{white-space:nowrap;border-radius:20px;padding:8px 14px;flex:none}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dates{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+.dates button{width:44px}
+.pr{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:14px;text-align:left}
+.b1 .pr{padding:20px 16px;font-size:20px}.b1 .g{font-size:30px}
+.g{font-size:22px;min-width:32px;text-align:center}
+.s1{background:var(--acs);border-color:var(--ac)}.s2{background:#fff4d6;border-color:#e0b040;color:#4a3a00}.s3{background:#fde4e0;border-color:#e08070;color:#5a1a10}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tags button{border-radius:20px;padding:8px 12px;font-size:14px}
+.mut{color:var(--mut);font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{text-align:center}.stat b{font-size:26px;display:block}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.heat i{aspect-ratio:1;border-radius:6px;background:var(--h0)}
+.heat i.h1{background:var(--h1)}.heat i.h2{background:var(--h2)}.heat i.h3{background:var(--h3)}
+.bars{display:flex;gap:6px;align-items:flex-end;height:80px}
+.bars div{flex:1;text-align:center;font-size:11px;color:var(--mut)}.bars span{display:block;background:var(--h3);border-radius:5px 5px 0 0;min-height:3px}
+.badge{display:inline-block;margin:4px;padding:8px 12px;border-radius:14px;background:var(--acs);font-size:14px}.badge.off{opacity:.35;filter:grayscale(1)}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+.nav button{flex:1;border:0;background:none;font-size:12px;padding:6px 2px;border-radius:10px}.nav button.on{color:var(--ac);font-weight:700}.nav b{display:block;font-size:20px}
+.xs{padding:4px 10px;font-size:13px}.warn{color:var(--warn)}
+label.cb{display:flex;gap:8px;align-items:center;margin:6px 0}label.cb input{width:auto}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const P=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
+const PRE=["Helped parents","Spoke the truth","Gave charity","Helped a sibling","Kind to a friend","Tidied up","Greeted with salaam","Forgave someone"];
+const EXT={quran:"Quran reading",sunnah:"Sunnah prayers",adhkar:"Morning/evening adhkar"};
+const AV=["🦁","🐼","🦊","🐯","🐬","🦉","🐢","🌟","🚀","⚽"];
+let S;try{S=JSON.parse(localStorage.getItem("fdt1"))}catch(e){}
+S=S||{kids:[],logs:{},rw:{},red:{}};
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const TODAY=key(new Date());
+const shift=(k,n)=>{const d=new Date(k+"T12:00:00");d.setDate(d.getDate()+n);return key(d)};
+let V={view:"today",kid:S.kids[0]&&S.kids[0].id,date:TODAY,add:false,del:null};
+const save=()=>{try{localStorage.setItem("fdt1",JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const get=(id,d)=>(S.logs[id]&&S.logs[id][d])||{p:[0,0,0,0,0],x:{},d:[]};
+const ens=(id,d)=>{S.logs[id]=S.logs[id]||{};return S.logs[id][d]=S.logs[id][d]||{p:[0,0,0,0,0],x:{},d:[]}};
+const pts=l=>l.p.reduce((a,s)=>a+(s==1?2:s==2?1:0),0)+Object.keys(l.x).filter(k=>l.x[k]).length+l.d.length*2;
+const done=l=>l.p.every(s=>s==1||s==2);
+const cnt=l=>l.p.filter(s=>s==1||s==2).length;
+const earned=id=>Object.values(S.logs[id]||{}).reduce((a,l)=>a+pts(l),0);
+const spent=id=>(S.red[id]||[]).reduce((a,r)=>a+r.c,0);
+function streaks(id){let cur=0,d=TODAY;if(!done(get(id,d)))d=shift(d,-1);while(done(get(id,d))){cur++;d=shift(d,-1)}
+let best=0,run=0;for(let i=365;i>=0;i--){if(done(get(id,shift(TODAY,-i)))){run++;best=Math.max(best,run)}else run=0}return{cur,best}}
+function R(){
+const k=S.kids.find(x=>x.id==V.kid);
+document.body.className=k?(k.age<=9?"b1":k.age<=12?"b2":"b3"):"";
+let h="<h1>🌙 Family Tracker</h1><div class='kids'>"+S.kids.map(c=>`<button class="chip ${c.id==V.kid&&!V.add?"on":""}" data-a="pick" data-id="${c.id}">${c.emoji} ${esc(c.name)}</button>`).join("")+`<button class="chip" data-a="newkid">＋ Child</button></div>`;
+if(V.add||!k)h+=addForm();
+else if(V.view=="today")h+=today(k);
+else if(V.view=="progress")h+=progress(k);
+else if(V.view=="rewards")h+=rewards(k);
+else h+=manage();
+if(k&&!V.add)h+=`<div class="nav">${[["today","📿","Today"],["progress","📈","Progress"],["rewards","🎁","Rewards"],["manage","👨‍👩‍👧","Children"]].map(n=>`<button class="${V.view==n[0]?"on":""}" data-a="view" data-v="${n[0]}"><b>${n[1]}</b>${n[2]}</button>`).join("")}</div>`;
+document.getElementById("app").innerHTML=h}
+function addForm(){return `<div class="card"><h2 style="margin-top:0">Add a child</h2>
+<p class="mut">Name</p><input id="nm" maxlength="30" placeholder="Child’s name">
+<p class="mut">Age</p><select id="ag">${[7,8,9,10,11,12,13,14,15].map(a=>`<option>${a}</option>`).join("")}</select>
+<p class="mut">Avatar</p><select id="em">${AV.map(a=>`<option>${a}</option>`).join("")}</select>
+<p class="mut">Also track (optional)</p>${Object.keys(EXT).map(x=>`<label class="cb"><input type="checkbox" id="x_${x}">${EXT[x]}</label>`).join("")}
+<div class="row" style="margin-top:12px">${S.kids.length?`<button data-a="cancel">Cancel</button>`:"<span></span>"}<button class="pri" data-a="savekid">Save child</button></div></div>`}
+function today(k){const l=get(k.id,V.date);const gl=k.age>=13?["·","✓","~","✗"]:["·","⭐","🕐","✖"];
+const lab=V.date==TODAY?"Today":new Date(V.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
+const sn=["Not marked","On time","Late","Missed"];
+let h=`<div class="dates"><button data-a="day" data-n="-1">‹</button><b>${lab}</b><button data-a="day" data-n="1" ${V.date>=TODAY?"disabled":""}>›</button></div>
+<div class="card row"><span>${cnt(l)}/5 prayers</span><b>${pts(l)} pts</b></div>`;
+h+=P.map((n,i)=>`<button class="pr s${l.p[i]}" data-a="pray" data-i="${i}"><span>${n}</span><span class="row"><span class="mut">${sn[l.p[i]]}</span><span class="g">${gl[l.p[i]]}</span></span></button>`).join("");
+h+=`<button class="pri" style="width:100%" data-a="allon">All five on time</button>`;
+const ex=Object.keys(k.ex||{}).filter(x=>k.ex[x]);
+if(ex.length)h+=`<h2>Extras</h2><div class="tags">${ex.map(x=>`<button class="${l.x[x]?"s1":""}" data-a="ex" data-x="${x}">${l.x[x]?"✓ ":""}${EXT[x]}</button>`).join("")}</div>`;
+h+=`<h2>Good deeds</h2><div class="tags">${PRE.map((t,i)=>`<button data-a="deed" data-i="${i}">＋ ${t}</button>`).join("")}</div>
+<div class="row"><input id="cd" placeholder="Another good deed…" maxlength="60"><button class="pri" data-a="deed" data-i="-1">Add</button></div>`;
+h+=l.d.length?`<div style="margin-top:10px">${l.d.map((d,i)=>`<div class="card row">✨ ${esc(d)}<button class="xs" data-a="deldeed" data-i="${i}">✕</button></div>`).join("")}</div>`:`<p class="mut">No good deeds logged for this day yet.</p>`;
+return h}
+function progress(k){const id=k.id,st=streaks(id);let deeds=0,perfect=0,wk=0;
+Object.entries(S.logs[id]||{}).forEach(([d,l])=>{deeds+=l.d.length;if(l.p.every(s=>s==1))perfect++;if(d>shift(TODAY,-7))wk+=l.d.length});
+const days=[];for(let i=6;i>=0;i--)days.push(shift(TODAY,-i));
+const bar=days.map(d=>`<div><span style="height:${cnt(get(id,d))*14}px"></span>${new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"narrow"})}</div>`).join("");
+const heat=[];for(let i=27;i>=0;i--){const n=cnt(get(id,shift(TODAY,-i)));heat.push(`<i class="${n==5?"h3":n>=3?"h2":n>=1?"h1":""}"></i>`)}
+const B=[["🔥","3-day streak",st.best>=3],["🔥","7-day streak",st.best>=7],["🏆","30-day streak",st.best>=30],["🌟","7 perfect days",perfect>=7],["🤲","10 good deeds",deeds>=10],["💎","50 good deeds",deeds>=50],["🎁","First reward",(S.red[id]||[]).length>0]];
+return `<div class="stats"><div class="card stat"><b>${st.cur}🔥</b><span class="mut">Current streak</span></div><div class="card stat"><b>${st.best}</b><span class="mut">Best streak</span></div><div class="card stat"><b>${earned(id)}</b><span class="mut">Total points</span></div><div class="card stat"><b>${wk}</b><span class="mut">Deeds this week</span></div></div>
+<p class="mut">A streak counts days when all five prayers were marked on time or late.</p>
+<h2>Prayers this week</h2><div class="card bars">${bar}</div><h2>Last 28 days</h2><div class="card heat">${heat.join("")}</div>
+<h2>Badges</h2><div>${B.map(b=>`<span class="badge ${b[2]?"":"off"}">${b[0]} ${b[1]}</span>`).join("")}</div>`}
+function rewards(k){const id=k.id,bal=earned(id)-spent(id),rw=S.rw[id]||[];
+return `<div class="card stat"><b>${bal} pts</b><span class="mut">Available to spend. Prayer on time 2, late 1, extra 1, good deed 2.</span></div>
+${rw.map((r,i)=>`<div class="card row"><div>🎁 ${esc(r.n)}<div class="mut">${r.c} pts</div></div><div><button class="pri xs" data-a="redeem" data-i="${i}" ${bal<r.c?"disabled":""}>Redeem</button> <button class="xs" data-a="delrw" data-i="${i}">✕</button></div></div>`).join("")||"<p class='mut'>No rewards yet. Add one below.</p>"}
+<h2>Add a reward</h2><input id="rn" maxlength="40" placeholder="e.g. Ice cream outing"><div class="row" style="margin-top:8px"><input id="rc" type="number" min="1" placeholder="Points needed"><button class="pri" data-a="addrw">Add</button></div>
+${(S.red[id]||[]).length?`<h2>Redeemed</h2>${S.red[id].slice(-5).reverse().map(r=>`<div class="mut">✔ ${esc(r.n)} · ${r.c} pts · ${r.d}</div>`).join("")}`:""}`}
+function manage(){return S.kids.map(c=>`<div class="card"><div class="row"><b>${c.emoji} ${esc(c.name)}, age ${c.age}</b>${V.del==c.id?`<button class="xs warn" data-a="delkid" data-id="${c.id}">Tap to confirm delete</button>`:`<button class="xs" data-a="askdel" data-id="${c.id}">Delete</button>`}</div>
+${Object.keys(EXT).map(x=>`<label class="cb"><input type="checkbox" data-a="exset" data-id="${c.id}" data-x="${x}" ${c.ex&&c.ex[x]?"checked":""}>${EXT[x]}</label>`).join("")}</div>`).join("")+`<p class="mut">Data is stored on this device’s browser. Use the same phone each time.</p>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.type=="checkbox")return;const a=b.dataset.a,id=V.kid,D=b.dataset;
+if(a=="pick"){V.kid=D.id;V.add=false}
+else if(a=="newkid")V.add=true;
+else if(a=="cancel")V.add=false;
+else if(a=="view")V.view=D.v;
+else if(a=="day")V.date=shift(V.date,+D.n);
+else if(a=="savekid"){const n=document.getElementById("nm").value.trim();if(!n)return;const ex={};Object.keys(EXT).forEach(x=>ex[x]=document.getElementById("x_"+x).checked);
+const c={id:"k"+Date.now(),name:n,age:+document.getElementById("ag").value,emoji:document.getElementById("em").value,ex};S.kids.push(c);V.kid=c.id;V.add=false;V.view="today";save()}
+else if(a=="pray"){const l=ens(id,V.date);l.p[+D.i]=(l.p[+D.i]+1)%4;save()}
+else if(a=="allon"){ens(id,V.date).p=[1,1,1,1,1];save()}
+else if(a=="ex"){const l=ens(id,V.date);l.x[D.x]=!l.x[D.x];save()}
+else if(a=="deed"){let t;if(+D.i>=0)t=PRE[+D.i];else{const i=document.getElementById("cd");t=i.value.trim()}if(!t)return;ens(id,V.date).d.push(t);save()}
+else if(a=="deldeed"){ens(id,V.date).d.splice(+D.i,1);save()}
+else if(a=="addrw"){const n=document.getElementById("rn").value.trim(),c=+document.getElementById("rc").value;if(!n||!(c>0))return;(S.rw[id]=S.rw[id]||[]).push({n,c});save()}
+else if(a=="delrw"){S.rw[id].splice(+D.i,1);save()}
+else if(a=="redeem"){const r=S.rw[id][+D.i];if(earned(id)-spent(id)<r.c)return;(S.red[id]=S.red[id]||[]).push({n:r.n,c:r.c,d:TODAY});save()}
+else if(a=="askdel")V.del=D.id;
+else if(a=="delkid"){S.kids=S.kids.filter(c=>c.id!=D.id);delete S.logs[D.id];delete S.rw[D.id];delete S.red[D.id];V.del=null;V.kid=S.kids[0]&&S.kids[0].id;save()}
+R()});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.a=="exset"){const c=S.kids.find(x=>x.id==t.dataset.id);c.ex=c.ex||{};c.ex[t.dataset.x]=t.checked;save()}});
+R();
+</script>
+</body>
+</html>
